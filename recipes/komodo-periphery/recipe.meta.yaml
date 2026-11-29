@@ -1,0 +1,119 @@
+id: komodo-periphery
+key: c6615be4-712e-494a-a0e3-66d436132dbc
+version: 1.0.0
+type: install
+# `type` dit QUAND (une fois, à l'application), `scope` dit OÙ : cette recette
+# pose un service systemd sur une machine, jamais dans un conteneur.
+#
+# Pourquoi cette forme EN PLUS du template compose « komodo-periphery » : en
+# conteneur, le répertoire de travail de l'agent ne peut pas être bind-monté
+# (liste blanche du portail), donc le chemin des fichiers de stack diffère entre
+# le conteneur et la machine. Komodo lance `docker compose` contre le démon de
+# l'hôte : une stack qui monte un fichier par chemin relatif reçoit alors un
+# dossier vide, sans erreur (moghtech/komodo#180). Installé sur l'hôte, le
+# chemin est le même des deux côtés — c'est la seule forme qui gère ces stacks.
+scope: host
+host_usages:
+  - workspaces
+  - tests
+  - ressources
+  - portail
+  - autres
+# Vérifiées par le portail AVANT tout téléchargement, en plus du préflight du
+# script : sans déclaration, le portail ne peut ni les afficher ni refuser le
+# lancement.
+preconditions:
+  # L'agent est un service systemd : sans systemd, rien à installer.
+  - path_exists: /run/systemd/system
+  # `path_writable` et non `path_exists` : un socket présent mais inaccessible
+  # (utilisateur hors du groupe docker) laisserait passer la précondition et
+  # ferait échouer l'agent à la première commande, une fois tout installé.
+  - path_writable: /var/run/docker.sock
+  # Mesuré sur `/` : le répertoire de travail par défaut est /etc/komodo. Les
+  # dépôts et contextes de build des stacks grossissent là — option
+  # `root_directory` sur un autre point de montage rend cette garantie fausse.
+  - disk_free_gb: 5
+description: >-
+  Agent Komodo Periphery installé sur la machine en service systemd (binaire
+  officiel + configuration + unité, démarré et activé au boot). Forme à retenir
+  dès que les stacks pilotées par Komodo montent des fichiers du dépôt : le
+  répertoire de travail est un vrai chemin de l'hôte, identique vu du démon
+  Docker — ce que la version conteneurisée ne peut pas garantir. Connexion
+  sortante vers Core par défaut ; laisser core_address vide active le serveur
+  entrant sur le port 8120.
+requires_secrets:
+  # Nécessaire au tout premier contact d'un Server qui n'existe pas encore dans
+  # Core (Settings → Onboarding Keys). Une valeur vide est tolérée par le
+  # script : si le Server est déjà déclaré, la clef n'est jamais lue.
+  - path: komodo/onboarding_key
+    env: KOMODO_ONBOARDING_KEY
+options:
+  core_address:
+    type: string
+    default: ""
+    description: >-
+      URL du serveur Komodo Core à appeler, ex. https://komodo.interne. La
+      renseigner met l'agent en mode SORTANT, et son serveur entrant se coupe de
+      lui-même. Laissée vide, l'agent écoute sur le port 8120 et c'est Core qui
+      vient à lui — il faut alors que ce port soit joignable.
+  connect_as:
+    type: string
+    default: ""
+    description: >-
+      Nom (ou id) du Server sous lequel l'agent se présente à Core. Vide = le
+      nom d'hôte de la machine, ce qui évite d'entretenir deux nomenclatures. Un
+      nom qui n'existe pas encore dans Core exige la clef d'onboarding.
+  version:
+    type: string
+    default: v2.3.4
+    description: >-
+      Tag de release Komodo installé, ex. v2.3.4. Épinglé par défaut pour que
+      deux machines provisionnées à des semaines d'écart portent le même agent.
+      La valeur 'latest' résout la dernière release au moment de l'application —
+      pratique, mais la machine cesse d'être reproductible.
+  root_directory:
+    type: string
+    default: /etc/komodo
+    description: >-
+      Répertoire de travail de l'agent (./stacks, ./repos, ./builds). C'est LUI
+      qui doit rester un chemin réel de la machine : les bind-mounts relatifs des
+      stacks sont résolus par le démon Docker dans ce chemin. Le changer pour un
+      autre point de montage rend fausse la précondition de disque libre, mesurée
+      sur /.
+  server_enabled:
+    type: string
+    default: auto
+    description: >-
+      Serveur entrant (port 8120). 'auto' (défaut) suit Komodo : coupé si
+      core_address est renseignée, actif sinon. 'true' force les deux modes à la
+      fois — utile pour basculer sans fenêtre d'indisponibilité. 'false' le coupe
+      même sans core_address, ce qui rend l'agent injoignable : à réserver à une
+      préparation de machine.
+  disable_terminals:
+    type: string
+    default: "false"
+    description: >-
+      'true' refuse l'ouverture d'un shell sur la machine depuis l'interface
+      Komodo. À la différence de la version conteneurisée, ce shell s'ouvre ici
+      sur la MACHINE, en root : le verrou change réellement quelque chose.
+  disable_container_terminals:
+    type: string
+    default: "false"
+    description: >-
+      'true' refuse `docker exec` et l'attache aux conteneurs depuis l'interface
+      Komodo. Indépendant du réglage précédent.
+  tls_insecure_skip_verify:
+    type: string
+    default: "false"
+    description: >-
+      'true' accepte un certificat auto-signé sur l'adresse de Core. La connexion
+      reste chiffrée, mais plus rien ne prouve que le serveur joint est bien
+      Core : réseau interne de confiance uniquement.
+  force_service_file:
+    type: string
+    default: "0"
+    description: >-
+      '1' réécrit l'unité systemd même si elle existe déjà. Par défaut la recette
+      ne touche pas une unité en place : elle a pu être adaptée à la main (User=,
+      limites, dépendances), et l'écraser en silence au prochain passage casserait
+      cette adaptation.
