@@ -1,6 +1,7 @@
 alloy-collector/
 alloy-metrics/
 browserless-chromium/
+komodo-periphery/
 searxng/
 sonarqube/
 sonarqube-mcp/

@@ -1,0 +1,100 @@
+id: komodo-periphery
+name: Agent Komodo (Periphery)
+description: >-
+  Agent Komodo Periphery : pose sur une machine le client qui dialogue avec un
+  serveur Komodo Core, pour administrer ses conteneurs, images, réseaux, volumes
+  et stacks depuis l'interface Komodo. Connexion SORTANTE par défaut (l'agent
+  appelle Core), donc aucun port à ouvrir ni à enregistrer côté Core — passer
+  SERVER_ENABLED à true seulement si Core doit se connecter à l'agent. Deux
+  limites assumées, dues à la liste blanche des bind-mounts du portail : la liste
+  des processus remontée est celle du conteneur (CPU, mémoire, charge et disque
+  restent justes), et les stacks gérées par Komodo ne doivent pas monter de
+  fichiers de l'hôte par chemin relatif — leur chemin diffère entre le conteneur
+  et la machine. Pour gérer de telles stacks, installer Periphery sur l'hôte.
+version: "1"
+tags:
+  - supervision
+  - komodo
+  - docker
+  - agent
+image: ghcr.io/moghtech/komodo-periphery:2.3.4
+message_key: service-docker-compose
+parameters:
+  - key: CORE_ADDRESS
+    label: "Adresse de Komodo Core"
+    description: >-
+      URL du serveur Komodo à appeler, ex. https://komodo.interne. Doit être
+      joignable depuis cette machine. La renseigner met l'agent en mode sortant,
+      ce qui désactive d'office son serveur entrant.
+    type: string
+    required: true
+    default: ""
+  - key: CONNECT_AS
+    label: "Nom du serveur dans Komodo"
+    description: >-
+      Nom (ou id) du Server sous lequel l'agent se présente à Core. Il doit
+      correspondre à un Server existant ; sinon fournir une clef d'onboarding
+      ci-dessous, et Komodo créera le Server sous ce nom. Prendre le nom de la
+      machine évite de devoir rapprocher deux nomenclatures.
+    type: string
+    required: true
+    default: ""
+  - key: ONBOARDING_KEY
+    label: "Clef d'onboarding"
+    description: >-
+      Clef créée dans Komodo (Server settings → Onboarding Keys), nécessaire au
+      tout premier contact d'un Server qui n'existe pas encore dans Core. Peut
+      rester vide si le Server y est déjà déclaré — elle n'est lue que par le flux
+      d'onboarding. Nécessaire à nouveau si le volume « keys » a été perdu : l'agent
+      repart alors avec une nouvelle identité.
+    type: secret
+    required: false
+    default: ""
+    secret_ref_hint: "komodo/onboarding-key"
+  - key: TLS_INSECURE_SKIP_VERIFY
+    label: "Ne pas vérifier le certificat de Core"
+    description: >-
+      true = accepte un certificat auto-signé sur l'adresse de Core. À n'activer
+      que sur un réseau interne de confiance : la connexion reste chiffrée mais
+      plus rien ne prouve que le serveur joint est bien Core.
+    type: bool
+    required: false
+    default: "false"
+  - key: SERVER_ENABLED
+    label: "Activer le serveur entrant (port 8120)"
+    description: >-
+      true = l'agent écoute et c'est Core qui se connecte à lui. À réserver aux
+      machines depuis lesquelles Core n'est pas joignable : il faut alors relever
+      le port hôte attribué par le portail et le saisir dans Core, à refaire après
+      chaque redéploiement.
+    type: bool
+    required: false
+    default: "false"
+  - key: DISABLE_TERMINALS
+    label: "Désactiver les terminaux distants"
+    description: >-
+      true = refuse l'ouverture d'un shell dans le conteneur de l'agent depuis
+      l'interface Komodo. L'agent tient déjà le socket Docker de la machine, donc
+      ce verrou ne change pas le niveau de privilège obtenu par qui prend Core :
+      il réduit la surface de confort, pas le risque de fond.
+    type: bool
+    required: false
+    default: "false"
+  - key: DISABLE_CONTAINER_TERMINALS
+    label: "Désactiver l'exec dans les conteneurs"
+    description: >-
+      true = refuse `docker exec` et l'attache aux conteneurs depuis l'interface
+      Komodo. Indépendant du réglage précédent — on peut couper l'un sans l'autre.
+    type: bool
+    required: false
+    default: "false"
+  - key: INCLUDE_DISK_MOUNTS
+    label: "Disques à rapporter"
+    description: >-
+      Chemins séparés par des virgules, seuls retenus dans le rapport de disque.
+      /etc/hostname par défaut : c'est un bind-mount posé par Docker, donc il
+      renvoie la taille réelle du disque de la machine là où le reste du conteneur
+      ne verrait que son overlay. Vider ce champ fait remonter des tailles fausses.
+    type: string
+    required: false
+    default: "/etc/hostname"

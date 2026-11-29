@@ -1,0 +1,85 @@
+# Komodo Periphery — agent posé sur une machine pour qu'un serveur Komodo Core
+# puisse l'administrer (conteneurs, images, réseaux, volumes, stacks, journaux).
+#
+# MODE SORTANT par défaut : c'est Periphery qui ouvre la connexion vers Core
+# (PERIPHERY_CORE_ADDRESS), pas l'inverse. Choix délibéré dans ce parc — le
+# portail attribue les ports hôtes au déploiement, donc le mode entrant
+# (Core → Periphery:8120) obligerait à relever le port résolu et à le ressaisir
+# dans Core après chaque redéploiement. Le port reste publié sous forme d'alias
+# pour les machines où Core n'est pas joignable depuis l'agent : il suffit alors
+# de passer SERVER_ENABLED à true.
+#
+# LIMITES ASSUMÉES — la liste blanche des bind-mounts absolus du portail
+# (/var/run/docker.sock, /var/log, /run/log/journal, /etc/machine-id) interdit
+# deux montages du compose officiel. Ce qu'on perd exactement :
+#
+#   1. /proc:/proc — la liste des PROCESSUS remontée à Core est celle du
+#      conteneur, pas celle de la machine. Le reste des statistiques reste juste :
+#      /proc/stat, /proc/meminfo et /proc/loadavg ne sont pas cloisonnés par
+#      Docker (CPU, mémoire, charge, uptime), et le disque reste juste grâce à
+#      INCLUDE_DISK_MOUNTS=/etc/hostname — ce fichier est un bind-mount posé par
+#      Docker, donc `df` y voit le système de fichiers de l'hôte.
+#
+#   2. /etc/komodo:/etc/komodo — remplacé par un volume nommé, donc le chemin des
+#      fichiers de stack DIFFÈRE entre l'intérieur et l'extérieur du conteneur.
+#      Periphery lance `docker compose` depuis le conteneur contre le démon de
+#      l'hôte : dans une stack gérée par Komodo, un montage relatif
+#      (./conf:/etc/app) serait envoyé au démon sous son chemin conteneur, que
+#      l'hôte ne connaît pas — Docker y créerait un dossier vide au lieu de
+#      monter les fichiers attendus, sans erreur (moghtech/komodo#180). Les
+#      stacks à volumes nommés fonctionnent ; celles qui montent des fichiers du
+#      dépôt exigent une installation de Periphery sur l'hôte (systemd), où les
+#      deux chemins coïncident.
+
+services:
+  periphery:
+    image: ghcr.io/moghtech/komodo-periphery:2.3.4
+    # Un seul agent par machine : un nom fixe fait échouer un second déploiement
+    # au lieu de laisser deux agents se déclarer sous la même identité dans Core.
+    container_name: devpod-komodo-periphery
+    # Periphery lance des processus enfants (docker compose, git, shells des
+    # terminaux distants) : sans init, leurs zombies s'accumulent dans le PID 1.
+    init: true
+    restart: unless-stopped
+    labels:
+      # Protège l'agent des actions de masse de Core (StopAllContainers,
+      # RestartAll…) : sans ce label, Core peut ordonner à Periphery de
+      # s'arrêter lui-même et perd la machine. N'importe quelle valeur autre que
+      # "false" vaut « à ignorer » ; le compose officiel la laisse vide.
+      komodo.skip: ""
+    ports:
+      # Utile seulement si SERVER_ENABLED=true (mode entrant). Le portail résout
+      # le port hôte au déploiement — un port codé en dur ferait échouer l'import.
+      - periphery>8120:8120
+    environment:
+      PERIPHERY_CORE_ADDRESS: "${CORE_ADDRESS}"
+      PERIPHERY_CONNECT_AS: "${CONNECT_AS}"
+      PERIPHERY_ONBOARDING_KEY: "${ONBOARDING_KEY}"
+      PERIPHERY_CORE_TLS_INSECURE_SKIP_VERIFY: "${TLS_INSECURE_SKIP_VERIFY}"
+      PERIPHERY_SERVER_ENABLED: "${SERVER_ENABLED}"
+      # Épingle la clef publique du premier Core rencontré : le fichier est écrit
+      # au premier contact, et un autre Core ne peut plus se faire passer pour
+      # celui-ci. Il vit dans le volume `keys`, avec la clef privée de l'agent.
+      PERIPHERY_CORE_PUBLIC_KEYS: file:/config/keys/core.pub
+      # En dur, pas en paramètre : la valeur doit rester cohérente avec le point
+      # de montage du volume ci-dessous, qu'un paramètre ne peut pas déplacer.
+      PERIPHERY_ROOT_DIRECTORY: /etc/komodo
+      PERIPHERY_DISABLE_TERMINALS: "${DISABLE_TERMINALS}"
+      PERIPHERY_DISABLE_CONTAINER_TERMINALS: "${DISABLE_CONTAINER_TERMINALS}"
+      PERIPHERY_INCLUDE_DISK_MOUNTS: "${INCLUDE_DISK_MOUNTS}"
+    # Pas de `logging: driver: local` (que recommande le compose officiel) : le
+    # collecteur Alloy de ce parc lit les journaux des conteneurs via le démon,
+    # et on garde le pilote par défaut de la machine pour ne pas l'en priver.
+    volumes:
+      # Identité de l'agent (periphery.key) + clef publique de Core épinglée.
+      # Perdre ce volume, c'est une nouvelle identité : le serveur devra refaire
+      # l'onboarding dans Core.
+      - keys:/config/keys
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Racine de travail de Periphery : ./stacks, ./repos, ./builds. Volume
+      # nommé faute de pouvoir bind-monter /etc/komodo — voir la limite 2.
+      - komodo_root:/etc/komodo
+
+volumes:
+  keys:
+  komodo_root:
