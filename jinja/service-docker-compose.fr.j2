@@ -9,3 +9,5 @@ Ports exposés (hôte {{ host.ip }}, alias SSH {{ host.ssh_alias }}) :
 - {{ name }} : {{ host.ip }}:{{ port }}
 {% endfor %}
 Mise à disposition le {{ started_at }}.
+
+Enregistre cette information dans le sous document qui parle des tests et des ressources mises à dispositions.
