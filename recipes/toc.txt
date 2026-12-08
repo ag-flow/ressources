@@ -17,6 +17,7 @@ git/
 go/
 goose/
 java/
+kimi-code-cli/
 komodo-periphery/
 kubectl/
 mammouth/

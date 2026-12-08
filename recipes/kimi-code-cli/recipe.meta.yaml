@@ -1,0 +1,17 @@
+id: kimi-code-cli
+key: 901e810e-e4c0-48e6-94df-0ae1e02d4e6e
+type: install
+version: 1.0.0
+description: "Kimi Code CLI (Moonshot AI) — agent de terminal, auth /login à l'usage (requiert Node.js 22.19+)"
+options:
+  version:
+    type: string
+    default: "2.9.1"
+    description: "Version du paquet npm @moonshot-ai/kimi-code (« latest » pour la dernière)"
+installs_after:
+  - 08d27187-d87f-4140-a65e-0891b59441f1   # key de la recette nodejs
+memory_volume:
+  name: kimi-code-cli
+  optional: true
+  mapping:
+    target: /home/vscode/.kimi-code
