@@ -511,6 +511,12 @@ user.login       user.culture
 created_at        # ISO 8601
 ```
 
+**a bis) Retrait d'une machine de test** — clé **`test_host_revoked`** (culture = celle du
+user). Même contexte que (a), **sans `created_at`** : n'utilise que `host.*`, `workspace.*`,
+`user.*`. Le message demande à l'agent de retirer l'entrée de la machine du sous-document
+« tests et ressources mises à disposition ». Son émission au retrait dépend du portail : tant
+qu'il ne rend pas ce message, le template est importé mais jamais utilisé.
+
 **b) Service compose** — clé = le `message_key` déclaré dans un `meta.yaml` compose (§4).
 Variables :
 

@@ -1,0 +1,85 @@
+# Docflow/templates/examined-topics.yaml — v1
+# Template docflow « Sujets examinés » : registre des DÉCISIONS D'EXAMEN produites par
+# le maillon Émergence (workflow `emergence-d-un-sujet`). Un document = un sujet
+# examiné : l'existant trouvé, ce qui a été décidé, et pourquoi — y compris, et surtout,
+# quand la conclusion est qu'il n'y a pas de projet à lancer.
+# Cible : un bloc du workspace « Sujets examinés ». Aucun UUID, tout par slug.
+# Briques utilisées : restricted_list, date, text + pattern, reference, content_template.
+#
+# ─── Un registre de décisions, PAS un référentiel de plaintes ────────────────────
+# La plainte est le signal qui DÉCLENCHE l'examen, pas la donnée qu'on conserve. Rien
+# ne s'écrit ici avant la validation humaine de la phase Qualification. Le type ne
+# porte donc VOLONTAIREMENT aucune propriété « qui s'est plaint », « fréquence des
+# remontées » ou « personnes concernées » : ces champs transformeraient mécaniquement
+# le registre en collecte. N'en ajoute pas dans une version ultérieure. Si la
+# formulation d'origine compte pour comprendre le sujet, elle va dans le CORPS, parce
+# qu'elle a été dite dans ce cadre.
+#
+# ─── Choix de conception (tranchés à l'écriture, v1) ─────────────────────────────
+# • Péremption : `examined_on` (date de l'examen) + `review_by` (date indicative de
+#   reprise, facultative). Une DATE plutôt qu'une durée : elle se filtre directement
+#   (« à reprendre avant le… ») sans calcul, et rien dans docflow ne sait dériver une
+#   date d'une durée.
+# • Raison du rejet : propriété `rejection_reason`, et non un simple paragraphe du
+#   corps. C'est la partie la plus relue (elle devient une contrainte du cadrage si le
+#   sujet est retenu plus tard) : elle doit être repérable et requêtable.
+# • Sujet réexaminé : NOUVEAU document, qui pointe l'ancien par `reexamines`. On ne
+#   réécrit jamais un examen passé : il a été mené à une date, avec les éléments de ce
+#   moment — c'est tout son intérêt. Même motif que `supersedes` dans un ADR.
+# • Projet issu : `resulting_project` est un TEXTE (slug du workspace projet), pas une
+#   `reference` — une référence docflow ne pointe que dans le MÊME workspace, et le
+#   projet en crée un autre.
+version: 1
+template: examined-topics
+label: "Sujets examinés (registre des décisions d'examen)"
+
+functional_types:
+
+  # ─── EXAMINED_TOPIC : un sujet examiné, sa décision et sa raison ───────────────
+  - slug: examined_topic
+    parent: null
+    label: "Sujet examiné"
+    content_template: |
+      # {{title}}
+      > Examen ouvert le {{date}}
+
+      ## Sujet
+      ## Contournement observé
+      ## Candidats trouvés
+      - [ ] …
+      ## Décision et raison
+    properties:
+      - slug: outcome
+        label: "Issue"
+        type: restricted_list
+        required: true
+        default: in_progress
+        allowed_values:
+          - { slug: in_progress,     label: "En cours",                        position: 0, color: "#0EA5E9" }
+          - { slug: exists_and_fits, label: "Existe et convient",              position: 1, color: "#22C55E" }
+          - { slug: exists_unfit,    label: "Existe mais ne convient pas",     position: 2, color: "#F59E0B" }
+          - { slug: does_not_exist,  label: "N'existe pas",                    position: 3, color: "#6366F1" }
+      - slug: examined_on
+        label: "Date d'examen"
+        type: date
+      - slug: review_by
+        label: "À reprendre avant le"
+        type: date
+      - slug: rejection_reason
+        label: "Raison du rejet"
+        type: text
+      - slug: resulting_project
+        label: "Projet issu (workspace)"
+        type: text
+        constraints:
+          - kind: pattern
+            value: "^[a-z0-9][a-z0-9-]*$"
+            message: "Indique le slug du workspace projet (minuscules, chiffres et tirets), pas son nom affiché."
+      - slug: reexamines
+        label: "Réexamen de"
+        type: reference
+        target_type: examined_topic
+
+# Couplage volontaire, non codé : quand `outcome = does_not_exist` (ou `exists_unfit`)
+# et qu'un projet est lancé, le cadrage de ce projet doit reprendre `rejection_reason`
+# comme contrainte de départ. Ce lien vit dans les compétences de cadrage, pas ici.
