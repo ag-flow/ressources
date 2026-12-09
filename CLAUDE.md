@@ -894,10 +894,11 @@ section « Réponse docflow — 2026-12-09 ») :
   se verra demander « écraser ? »** (empreinte calculée sur le YAML normalisé : un simple
   réindentage ne compte pas). Change une vue publiée en connaissance de cause.
 
-> **État au 2026-12-09 : T5 n'est pas déployé.** Les fichiers `.views/` sont publiés, mais
-> **n'ajoute pas `list_views` aux YAML** tant que T5 n'est pas implémenté ET déployé : le modèle
-> `Template` est en `extra="forbid"`, un serveur antérieur refuserait le template entier.
-> Vues prêtes : `agile-basic.views/backlog.yaml`, `knowledge-base.views/documentation.yaml`.
+> **Vues publiées : `agile-basic` v7 (`backlog`) et `knowledge-base` v3 (`documentation`).**
+> Ces versions **exigent un serveur docflow avec T5** : sur un serveur antérieur, `list_views`
+> est une clé inconnue (`extra="forbid"`) et le template entier est refusé. Ne publie jamais
+> `list_views` sur une galerie servie à un docflow sans T5. Pour vérifier qu'un serveur l'a :
+> l'import doit accepter `list_view_decisions` et un `dry_run` qui détaille les vues.
 
 ### 8.12 `toc.txt` et ajout d'un nouveau template
 

@@ -1,4 +1,4 @@
-# templates/knowledge-base.yaml — v2
+# templates/knowledge-base.yaml — v3
 # Base de connaissance d'une application.
 # Couvre : articles généraux, FAQ, runbooks opérationnels, ADR, notes de version,
 #          et la trace d'exécution d'un workflow (framing → step → item).
@@ -25,9 +25,18 @@
 # champ `properties`. Avec le fail-closed de la feature Framing, plus aucune instance de
 # workflow n'aurait démarré. `required` et `default` étant des champs CONFLIT au diff,
 # c'était la dernière occasion de le corriger sans casser un import.
-version: 2
+#
+# v3 — livre la vue de liste « Documentation » (`list_views: [documentation]`, fichier
+# `knowledge-base.views/documentation.yaml`). STRICTEMENT ADDITIF : aucun type ni aucune
+# propriété ne bouge ; les vues suivent leur propre circuit à l'import (ticket docflow T5).
+# ⚠ Exige un serveur docflow avec T5 : avant lui, `list_views` est une clé inconnue
+# (`extra="forbid"`) et le template entier est refusé — y compris la trace `framing` dont
+# dépend le service workflow.
+version: 3
 template: knowledge-base
 label: "Base de connaissance applicative"
+list_views:          # v3 — fichiers dans knowledge-base.views/<slug>.yaml
+  - documentation
 
 functional_types:
 

@@ -44,12 +44,20 @@
 #   obligatoire non renseignée : job » à la lecture (le `default_value` ne compte
 #   pas comme satisfait au read) jusqu'à ce qu'on la renseigne. Les créations
 #   nouvelles, elles, sont couvertes par le default.
+# Évolution v6 -> v7 : livre la vue de liste « Backlog » (`list_views: [backlog]`,
+#   fichier `agile-basic.views/backlog.yaml`). STRICTEMENT ADDITIF : aucun type ni
+#   aucune propriété ne bouge. Les vues suivent leur propre circuit à l'import, hors du
+#   moteur de diff des types (ticket docflow T5).
+#   ⚠ Exige un serveur docflow avec T5 : avant lui, `list_views` est une clé inconnue
+#   (`extra="forbid"`) et le template entier est refusé.
 # Rappel de frontière : les pipelines de statut sont PROPRES À CHAQUE TYPE
 # (un board `group_by statut` est cohérent par type, pas cross-type). docflow ne
 # porte AUCUNE règle de transition — c'est l'affaire du futur module workflow.
-version: 6
+version: 7
 template: agile-basic
 label: "Projet agile (epic / feature / story / atdd / bug / enabler)"
+list_views:          # v7 — fichiers dans agile-basic.views/<slug>.yaml
+  - backlog
 
 functional_types:
 
