@@ -1,0 +1,22 @@
+name: Backlog
+levels:
+  - in: [epic]
+  - in: [feature, enabler, bug]
+columns:
+  epic: [statut]
+  feature: [statut]
+  enabler: [statut]
+  bug: [statut, severite]
+filters:
+  - property: statut
+    type: epic
+    display: tags
+  - property: statut
+    type: feature
+    display: tags
+  - property: statut
+    type: enabler
+    display: tags
+  - property: statut
+    type: bug
+    display: tags

@@ -1,0 +1,22 @@
+name: Documentation
+levels:
+  - in: [section]
+  - in: [article, faq, runbook, adr]
+columns:
+  article: [statut, audience, derniere_revision]
+  faq: [statut, audience, derniere_revision]
+  runbook: [statut, urgence, derniere_revision]
+  adr: [decision, date_decision]
+filters:
+  - property: statut
+    type: article
+    display: tags
+  - property: statut
+    type: faq
+    display: tags
+  - property: statut
+    type: runbook
+    display: tags
+  - property: decision
+    type: adr
+    display: tags

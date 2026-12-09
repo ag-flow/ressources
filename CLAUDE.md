@@ -873,7 +873,33 @@ Si l'un des écarts restants est comblé côté backend, mets à jour cette sect
   avec un autre template (cf. le rappel en bas d'`agile-basic.yaml` sur le pont
   `produit_attendu → epic`) : documente l'intention sans la coder.
 
-### 8.11 `toc.txt` et ajout d'un nouveau template
+### 8.11 Vues de liste livrées avec un template (`<slug>.views/`)
+
+Un template peut livrer des **vues de liste** prêtes à l'emploi, déposées dans le bloc à
+l'installation. Format tranché côté docflow (ticket T5, `6158e357-5afc-41d8-b94a-263ecd75616e`,
+section « Réponse docflow — 2026-12-09 ») :
+
+- **Un fichier par vue**, dans un dossier frère du YAML : `<slug>.views/<view>.yaml`, fetché à
+  `<base_url>/<slug>.views/<view>.yaml`. Pas de second `toc.txt` ; `toc.txt` ne change pas.
+- Contenu = **grammaire de vue T1** telle quelle : `name`, `levels[].in`, `columns{type:[props]}`,
+  `filters[{property, type, display: tags}]`. Chaque type et propriété cité doit exister dans le
+  template (validé à l'import, contre le workspace).
+- Le YAML du template **cite** ses vues par slug, clé racine optionnelle :
+  `list_views: [backlog]`. Slug = `^[a-z0-9][a-z0-9_-]*$`, en anglais. Le nom affiché vit dans
+  le fichier de vue, jamais dans `list_views`.
+- **Cite tout ce que tu déposes** : un fichier de `.views/` non cité est ignoré (avertissement).
+  Un slug cité sans fichier, ou un fichier invalide, fait refuser le template entier.
+- Ajouter `list_views` à un template = **changement additif** (bump de version normal).
+  Modifier une vue déjà publiée n'est pas un conflit, mais **chaque workspace qui l'a reçue
+  se verra demander « écraser ? »** (empreinte calculée sur le YAML normalisé : un simple
+  réindentage ne compte pas). Change une vue publiée en connaissance de cause.
+
+> **État au 2026-12-09 : T5 n'est pas déployé.** Les fichiers `.views/` sont publiés, mais
+> **n'ajoute pas `list_views` aux YAML** tant que T5 n'est pas implémenté ET déployé : le modèle
+> `Template` est en `extra="forbid"`, un serveur antérieur refuserait le template entier.
+> Vues prêtes : `agile-basic.views/backlog.yaml`, `knowledge-base.views/documentation.yaml`.
+
+### 8.12 `toc.txt` et ajout d'un nouveau template
 
 1. Crée `<slug>.yaml` à la racine de `Docflow/templates/`. Le champ interne `template:` **doit
    être identique** au nom de fichier (sans extension) — rien ne le vérifie automatiquement à
@@ -883,7 +909,7 @@ Si l'un des écarts restants est comblé côté backend, mets à jour cette sect
 3. `version: 1` pour un tout nouveau template. N'incrémente une version existante que pour un
    changement strictement additif au sens du tableau de diff ci-dessus.
 
-### 8.12 Checklist avant de livrer un template docflow
+### 8.13 Checklist avant de livrer un template docflow
 
 - [ ] Chaque `slug` (template, type, propriété, allowed_value) respecte `^[a-z0-9][a-z0-9_-]*$`.
 - [ ] Chaque `slug` est en **anglais**, `allowed_values` comprises ; seuls les `label` sont
