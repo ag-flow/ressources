@@ -885,7 +885,8 @@ section « Réponse docflow — 2026-12-09 ») :
   `filters[{property, type, display: tags}]`. Chaque type et propriété cité doit exister dans le
   template (validé à l'import, contre le workspace).
 - Le YAML du template **cite** ses vues par slug, clé racine optionnelle :
-  `list_views: [backlog]`. Slug = `^[a-z0-9][a-z0-9_-]*$`, en anglais. Le nom affiché vit dans
+  `list_views: [backlog]`. Slug de vue = règle des slugs de **documents**,
+  `^[a-z0-9][a-z0-9-]{0,78}[a-z0-9]$` — **pas de `_`** (contrairement aux slugs de type), en anglais. Le nom affiché vit dans
   le fichier de vue, jamais dans `list_views`.
 - **Cite tout ce que tu déposes** : un fichier de `.views/` non cité est ignoré (avertissement).
   Un slug cité sans fichier, ou un fichier invalide, fait refuser le template entier.
@@ -894,10 +895,12 @@ section « Réponse docflow — 2026-12-09 ») :
   se verra demander « écraser ? »** (empreinte calculée sur le YAML normalisé : un simple
   réindentage ne compte pas). Change une vue publiée en connaissance de cause.
 
-> **État au 2026-12-09 : T5 n'est pas déployé.** Les fichiers `.views/` sont publiés, mais
-> **n'ajoute pas `list_views` aux YAML** tant que T5 n'est pas implémenté ET déployé : le modèle
-> `Template` est en `extra="forbid"`, un serveur antérieur refuserait le template entier.
-> Vues prêtes : `agile-basic.views/backlog.yaml`, `knowledge-base.views/documentation.yaml`.
+> **Vues publiées : `agile-basic` v7 (`backlog`) et `knowledge-base` v3 (`documentation`).**
+> Ces versions **exigent un serveur docflow avec T5** : sur un serveur antérieur, `list_views`
+> est une clé inconnue (`extra="forbid"`) et le template entier est refusé. Ne publie jamais
+> `list_views` sur une galerie servie à un docflow sans T5. Pour vérifier qu'un serveur l'a :
+> l'export (`export_template`) renvoie `list_views` et `views`, et `import_template` accepte
+> `dry_run` et `list_view_decisions` (T5 déployé sur `doc.yoops.org` le 2026-12-09).
 
 ### 8.12 `toc.txt` et ajout d'un nouveau template
 
