@@ -1,13 +1,22 @@
-# Docflow/templates/screen-mockups.yaml — v1
-# Template docflow « Maquettes d'écran » : application ⊃ écran ⊃ maquette.
+# Docflow/templates/screen-mockups.yaml — v2
+# Template docflow « Maquettes d'écran » : application ⊃ écran ⊃ maquette,
+# et application ⊃ parcours ⊃ étape (v2).
 # Modèle AUTONOME — il ne connaît ni le backlog ni aucun autre template ; ce sont les
 # backlogs qui le référencent (cf. agile-basic v4, propriétés maquette_ecran / maquette_etat).
 # Le troisième niveau existe parce qu'un écran a des ÉTATS (vide, chargement, erreur,
 # rempli, variante mobile) qui sont des maquettes distinctes du même écran.
-# Briques spec exercées : restricted_list, content_template (35_MTPL).
+# Briques spec exercées : restricted_list, content_template (35_MTPL), reference (v2).
 # Aucun UUID, tout par slug ; import idempotent et additif.
 # Cf. Docflow/templates/CLAUDE.md pour le contrat complet.
-version: 1
+#
+# Évolution v1 -> v2 (strictement additive : deux types ajoutés, rien de modifié) :
+#   - `parcours`, enfant d'`application` : objectif, statut, écran d'entrée, et ses
+#     scénarios Gherkin dans le corps du document ;
+#   - `parcours_step`, enfant de `parcours` : UNE étape = UN écran traversé (référence
+#     mono-valeur), dans l'ordre du parcours. Choix fait plutôt qu'une référence
+#     multi-valeur sur le parcours : `max_occurrences` est inerte côté docflow tant que
+#     39_MMV n'est pas livré — un parcours n'aurait gardé qu'un écran.
+version: 2
 template: screen-mockups
 label: "Maquettes d'écran (application / écran / maquette)"
 
@@ -129,8 +138,90 @@ functional_types:
         type: text
         required: false
 
+  # ─── PARCOURS : un enchaînement d'écrans au service d'un objectif (v2) ───
+  # Frère d'`ecran` sous l'application : un écran appartient à PLUSIEURS parcours, donc le
+  # parcours RÉFÉRENCE les écrans (par ses étapes) au lieu de les contenir. Référence dans
+  # un seul sens — les parcours d'un écran se lisent par les liens entrants.
+  # Les scénarios Gherkin vivent dans le corps : texte lisible, syntaxe de liaison
+  # scénario ↔ écrans à fixer plus tard (essai screen-shop). Un parcours vide est valide.
+  - slug: parcours
+    parent: application
+    label: Parcours
+    content_template: |
+      # {{title}}
+      > Parcours créé le {{date}}
+
+      ## Objectif
+      ## Scénarios
+
+      ```gherkin
+      # language: fr
+      Scénario: Cas nominal — …
+        Étant donné que je suis sur « … » dans l'état « … »
+        Quand …
+        Alors j'arrive sur « … » dans l'état « … »
+
+      Scénario: Cas d'échec — …
+        Étant donné que je suis sur « … » dans l'état « … »
+        Quand … échoue
+        Alors je reste sur « … » et un message d'erreur s'affiche
+      ```
+
+      ## Questions ouvertes
+      - [ ] …
+    properties:
+      - slug: statut                      # même cycle que l'écran, pipeline propre au type
+        label: "Statut — ce parcours est-il arrêté ?"
+        type: restricted_list
+        required: true
+        default: new
+        allowed_values:
+          - { slug: new,        label: "Nouveau",    position: 0, color: "#9AA3AF" }
+          - { slug: draft,      label: "Brouillon",  position: 1, color: "#0EA5E9" }
+          - { slug: validated,  label: "Validé",     position: 2, color: "#22C55E" }
+          - { slug: deprecated, label: "Déprécié",   position: 3, color: "#6B7280" }
+      - slug: goal
+        label: "Objectif — ce que l'utilisateur cherche à obtenir"
+        type: text
+        required: false
+      - slug: entry_screen
+        label: "Écran d'entrée"
+        type: reference
+        target_type: ecran
+        required: false
+
+  # ─── PARCOURS_STEP : un écran traversé, à sa place dans le parcours (v2) ───
+  # Une étape = une référence MONO-valeur vers un écran : c'est ce qui rend la liste des
+  # écrans d'un parcours stockable aujourd'hui. `mockup` précise l'état d'arrivée si
+  # besoin. L'ordre est porté par `position`, pas par la date de création.
+  - slug: parcours_step
+    parent: parcours
+    label: "Étape de parcours"
+    properties:
+      - slug: screen
+        label: "Écran traversé"
+        type: reference
+        target_type: ecran
+        required: true
+      - slug: mockup
+        label: "État précis (maquette)"
+        type: reference
+        target_type: maquette
+        required: false
+      - slug: position
+        label: "Rang dans le parcours"
+        type: int
+        required: false
+        constraints:
+          - { kind: min, value: "1", message: "Le rang commence à 1." }
+      - slug: notes
+        label: "Ce qui se passe à cette étape"
+        type: text
+        required: false
+
 # ─── Point de couplage volontaire ───────────────────────────────────────────────
-# Ce template ne référence RIEN. Le sens de la dépendance est tranché : c'est le
+# Ce template ne référence aucun AUTRE template (ses références v2 restent internes :
+# parcours → ecran, étape → ecran / maquette). Le sens de la dépendance est tranché : c'est le
 # backlog qui référence la maquette (agile-basic v4 : `maquette_ecran` cible `ecran`,
 # `maquette_etat` cible `maquette`). Ne jamais stocker la relation en sens inverse —
 # « quelles features utilisent cet écran ? » se lit par backlinks, à la demande.
