@@ -53,7 +53,11 @@ services:
       - periphery>8120:8120
     environment:
       PERIPHERY_CORE_ADDRESS: "${CORE_ADDRESS}"
-      PERIPHERY_CONNECT_AS: "${CONNECT_AS}"
+      # Vide = nom de la machine (HOSTNAME, injecté par le portail au déploiement
+      # si la collecte de logs est activée). Indispensable dans un profil de
+      # machine : un nom saisi y serait partagé par toutes les machines créées,
+      # et Core n'associe un Server qu'à une seule clef d'agent.
+      PERIPHERY_CONNECT_AS: "${CONNECT_AS:-${HOSTNAME}}"
       PERIPHERY_ONBOARDING_KEY: "${ONBOARDING_KEY}"
       PERIPHERY_CORE_TLS_INSECURE_SKIP_VERIFY: "${TLS_INSECURE_SKIP_VERIFY}"
       PERIPHERY_SERVER_ENABLED: "${SERVER_ENABLED}"
