@@ -97,7 +97,7 @@ parameters:
       Chemins séparés par des virgules, seuls retenus dans le rapport de disque.
       /etc/hostname par défaut : c'est un bind-mount posé par Docker, donc il
       renvoie la taille réelle du disque de la machine là où le reste du conteneur
-      ne verrait que son overlay. Vider ce champ fait remonter des tailles fausses.
+      ne verrait que son overlay. Vide = cette valeur par défaut.
     type: string
     required: false
     default: "/etc/hostname"
