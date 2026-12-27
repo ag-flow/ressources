@@ -52,11 +52,17 @@ services:
       # le port hôte au déploiement — un port codé en dur ferait échouer l'import.
       - periphery>8120:8120
     environment:
+      # Les replis `:-` doublent les `default` de meta.yaml : un profil de machine
+      # n'envoie que les champs saisis, et Periphery refuse un booléen vide.
       PERIPHERY_CORE_ADDRESS: "${CORE_ADDRESS}"
-      PERIPHERY_CONNECT_AS: "${CONNECT_AS}"
+      # Vide = nom de la machine (HOSTNAME, injecté par le portail au déploiement
+      # si la collecte de logs est activée). Indispensable dans un profil de
+      # machine : un nom saisi y serait partagé par toutes les machines créées,
+      # et Core n'associe un Server qu'à une seule clef d'agent.
+      PERIPHERY_CONNECT_AS: "${CONNECT_AS:-${HOSTNAME}}"
       PERIPHERY_ONBOARDING_KEY: "${ONBOARDING_KEY}"
-      PERIPHERY_CORE_TLS_INSECURE_SKIP_VERIFY: "${TLS_INSECURE_SKIP_VERIFY}"
-      PERIPHERY_SERVER_ENABLED: "${SERVER_ENABLED}"
+      PERIPHERY_CORE_TLS_INSECURE_SKIP_VERIFY: "${TLS_INSECURE_SKIP_VERIFY:-false}"
+      PERIPHERY_SERVER_ENABLED: "${SERVER_ENABLED:-false}"
       # Épingle la clef publique du premier Core rencontré : le fichier est écrit
       # au premier contact, et un autre Core ne peut plus se faire passer pour
       # celui-ci. Il vit dans le volume `keys`, avec la clef privée de l'agent.
@@ -64,9 +70,9 @@ services:
       # En dur, pas en paramètre : la valeur doit rester cohérente avec le point
       # de montage du volume ci-dessous, qu'un paramètre ne peut pas déplacer.
       PERIPHERY_ROOT_DIRECTORY: /etc/komodo
-      PERIPHERY_DISABLE_TERMINALS: "${DISABLE_TERMINALS}"
-      PERIPHERY_DISABLE_CONTAINER_TERMINALS: "${DISABLE_CONTAINER_TERMINALS}"
-      PERIPHERY_INCLUDE_DISK_MOUNTS: "${INCLUDE_DISK_MOUNTS}"
+      PERIPHERY_DISABLE_TERMINALS: "${DISABLE_TERMINALS:-false}"
+      PERIPHERY_DISABLE_CONTAINER_TERMINALS: "${DISABLE_CONTAINER_TERMINALS:-false}"
+      PERIPHERY_INCLUDE_DISK_MOUNTS: "${INCLUDE_DISK_MOUNTS:-/etc/hostname}"
     # Pas de `logging: driver: local` (que recommande le compose officiel) : le
     # collecteur Alloy de ce parc lit les journaux des conteneurs via le démon,
     # et on garde le pilote par défaut de la machine pour ne pas l'en priver.
