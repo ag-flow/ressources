@@ -465,6 +465,10 @@ Deux autres règles appliquées à l'import :
   injectées par le portail : `LOKI_URL`, `HOSTNAME`, `MODULE`, `ROLE`. Une variable oubliée
   fait échouer l'import, pas le déploiement.
 
+Un paramètre peut proposer `${HOSTNAME}`, `${MODULE}` ou `${ROLE}` en `default` : le formulaire
+l'affiche et le portail le remplace au déploiement. Le `default` doit être **exactement** cette
+variable ; dans toute autre valeur (`srv-${HOSTNAME}`), `$` reste un caractère ordinaire.
+
 Enfin, une image sans tag ou en `:latest` ne bloque pas l'import mais produit un **warning** :
 épingle une version.
 

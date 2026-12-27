@@ -55,10 +55,10 @@ services:
       # Les replis `:-` doublent les `default` de meta.yaml : un profil de machine
       # n'envoie que les champs saisis, et Periphery refuse un booléen vide.
       PERIPHERY_CORE_ADDRESS: "${CORE_ADDRESS}"
-      # Vide = nom de la machine (HOSTNAME, injecté par le portail au déploiement
-      # si la collecte de logs est activée). Indispensable dans un profil de
-      # machine : un nom saisi y serait partagé par toutes les machines créées,
-      # et Core n'associe un Server qu'à une seule clef d'agent.
+      # Le repli sur HOSTNAME (nom de la machine, injecté par le portail) couvre un
+      # champ vidé. Indispensable dans un profil de machine : un nom saisi y serait
+      # partagé par toutes les machines créées, et Core n'associe un Server qu'à
+      # une seule clef d'agent.
       PERIPHERY_CONNECT_AS: "${CONNECT_AS:-${HOSTNAME}}"
       PERIPHERY_ONBOARDING_KEY: "${ONBOARDING_KEY}"
       PERIPHERY_CORE_TLS_INSECURE_SKIP_VERIFY: "${TLS_INSECURE_SKIP_VERIFY:-false}"
